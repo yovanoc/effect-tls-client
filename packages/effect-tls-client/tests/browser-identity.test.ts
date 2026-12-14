@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
-import * as Cookies from "effect/unstable/http/Cookies";
+import * as Cookies from "effect/http/Cookies";
 import {
   TlsClient,
   type SessionConfig,

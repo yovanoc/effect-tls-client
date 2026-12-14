@@ -9,9 +9,9 @@ import {
   Schema,
   Stream,
 } from "effect";
-import * as HttpBody from "effect/unstable/http/HttpBody";
-import * as HttpClient from "effect/unstable/http/HttpClient";
-import * as HttpClientResponse from "effect/unstable/http/HttpClientResponse";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { NodeServices } from "@effect/platform-node";
 import { createServer } from "node:http";
 import { TlsClientMetrics, TlsHttpClient } from "../src/index.js";

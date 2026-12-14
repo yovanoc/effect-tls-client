@@ -33,6 +33,8 @@ type KnownProfile =
   | "chrome_150_PSK"
   | "chrome_152"
   | "chrome_152_PSK"
+  | "chrome_154"
+  | "chrome_154_PSK"
   | "cloudscraper"
   | "confirmed_android"
   | "confirmed_ios"
@@ -76,6 +78,7 @@ type KnownProfile =
   | "opera_91"
   | "safari_15_6_1"
   | "safari_16_0"
+  | "safari_27_2"
   | "safari_ios_15_5"
   | "safari_ios_15_6"
   | "safari_ios_16_0"
@@ -128,6 +131,8 @@ export const Known = Schema.Literals([
   "chrome_150_PSK",
   "chrome_152",
   "chrome_152_PSK",
+  "chrome_154",
+  "chrome_154_PSK",
   "cloudscraper",
   "confirmed_android",
   "confirmed_ios",
@@ -171,6 +176,7 @@ export const Known = Schema.Literals([
   "opera_91",
   "safari_15_6_1",
   "safari_16_0",
+  "safari_27_2",
   "safari_ios_15_5",
   "safari_ios_15_6",
   "safari_ios_16_0",

@@ -13,7 +13,7 @@ import {
   Stream,
 } from "effect";
 import type { Scope } from "effect";
-import * as Socket from "effect/unstable/socket/Socket";
+import * as Socket from "effect/socket/Socket";
 import { createHash } from "node:crypto";
 import { createServer, type Server, type Socket as NetSocket } from "node:net";
 import { NodeServices } from "@effect/platform-node";

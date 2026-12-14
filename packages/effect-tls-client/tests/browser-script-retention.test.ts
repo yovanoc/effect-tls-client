@@ -304,8 +304,8 @@ describe("isolated realm completion", () => {
         `
         const key = await crypto.subtle.importKey("raw", new Uint8Array(16), { name: "AES-GCM" }, false, ["encrypt"]);
         try {
-          // A one-byte IV passes the modeled input boundary but fails native AES-GCM.
-          await crypto.subtle.encrypt({ name: "AES-GCM", iv: new Uint8Array(1) }, key, new Uint8Array());
+          // A maximum-size IV passes the guest's input boundary but is rejected by native AES-GCM (Node: OperationError for IV > 128 bytes; 0-byte IV is rejected locally).
+          await crypto.subtle.encrypt({ name: "AES-GCM", iv: new Uint8Array(65536) }, key, new Uint8Array());
           return "unexpected success";
         } catch (failure) { return failure instanceof Error ? "local rejection" : "foreign rejection"; }
       `,

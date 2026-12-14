@@ -18,7 +18,7 @@ Running record from the architecture grilling. Facts backing these are in `00-re
 
 **Why:** streaming and WS become first-class without a second protocol; Go side stays `binary.Read` + `encoding/json`; avoids base64 tax. Rejected: JSON-only envelope (base64 + later chunking protocol), `@effect/rpc` wire format (no Go implementation, unstable across betas).
 
-**Fact used:** Effect 4 ships `effect/unstable/process` (`ChildProcess.make`, `ChildProcessSpawner` service; handle exposes `stdin: Sink`, `stdout: Stream`, `kill`, `exitCode`, extra `fd3+`), implemented by `NodeChildProcessSpawner`/`BunChildProcessSpawner` (shared code). Spawning through it makes the library runtime-agnostic without dynamic platform imports.
+**Fact used:** Effect 4 ships `effect/process` (`ChildProcess.make`, `ChildProcessSpawner` service; handle exposes `stdin: Sink`, `stdout: Stream`, `kill`, `exitCode`, extra `fd3+`), implemented by `NodeChildProcessSpawner`/`BunChildProcessSpawner` (shared code). Spawning through it makes the library runtime-agnostic without dynamic platform imports.
 
 ## D3 — Bridge lifecycle: scoped resource, fail-fast on crash, no respawn
 
@@ -118,7 +118,7 @@ Running record from the architecture grilling. Facts backing these are in `00-re
 
 ## D16 — Runtimes, Effect version, test tiers
 
-**Decision:** Node ≥ 22 and Bun current, both first-class; the package has no runtime-specific code (needs only `ChildProcessSpawner` from the user's `NodeServices`/`BunServices`). Effect: track the newest 4.0 pre-release channel — currently the `rc` dist-tag (`effect@4.0.0-rc.116`, `beta` tag is the older 107 line) — peer range `>=4.0.0-rc.116 || >=4.0.0`. Tests: (1) Go `go test -race` against local httptest servers (codec, dispatcher, streaming, cancel, WS, flow control); (2) TS `@effect/vitest` unit against an in-process fake Bridge (Sink/Stream pair speaking the protocol); (3) TS integration (opt-in, CI on native darwin-arm64, linux-x64, and win32-x64 runners): real Bridge + local Effect HttpServer/TLS server, with an env-gated smoke against a public fingerprint echo; release builds validate all 5 target binaries.
+**Decision:** Node ≥ 22 and Bun current, both first-class; the package has no runtime-specific code (needs only `ChildProcessSpawner` from the user's `NodeServices`/`BunServices`). Effect: track the stable `latest` dist-tag — peer range `^4.2.1`. Tests: (1) Go `go test -race` against local httptest servers (codec, dispatcher, streaming, cancel, WS, flow control); (2) TS `@effect/vitest` unit against an in-process fake Bridge (Sink/Stream pair speaking the protocol); (3) TS integration (opt-in, CI on native darwin-arm64, linux-x64, and win32-x64 runners): real Bridge + local Effect HttpServer/TLS server, with an env-gated smoke against a public fingerprint echo; release builds validate all 5 target binaries.
 
 **Why:** FFI removal leaves no reason for runtime asymmetry; fake-Bridge tier gives fast iteration, Go tier owns protocol correctness, network stays opt-in.
 

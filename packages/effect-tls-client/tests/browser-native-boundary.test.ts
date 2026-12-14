@@ -12,7 +12,7 @@ import {
 } from "effect";
 import * as PlatformError from "effect/PlatformError";
 import { TestClock } from "effect/testing";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 import { BrowserMock } from "../src/browser/BrowserMock.js";
 import {
   BrowserScriptError,
@@ -71,6 +71,10 @@ const fixture = (
     all: Stream.empty,
     exitCode:
       options.exitCode ?? Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+    exitStatus: Effect.map(
+      options.exitCode ?? Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+      (code) => ({ _tag: "Exited" as const, code }),
+    ),
     isRunning: Effect.succeed(true),
     kill: () =>
       Effect.sync(() => {

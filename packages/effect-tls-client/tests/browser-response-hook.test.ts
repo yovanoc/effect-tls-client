@@ -12,7 +12,7 @@ import {
   Schema,
   Stream,
 } from "effect";
-import * as Cookies from "effect/unstable/http/Cookies";
+import * as Cookies from "effect/http/Cookies";
 import { TestClock } from "effect/testing";
 import type { TlsResponse, TlsSession } from "../src/TlsClient.js";
 import { TlsClient } from "../src/index.js";

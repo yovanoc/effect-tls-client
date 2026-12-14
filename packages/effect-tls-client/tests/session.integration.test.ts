@@ -9,7 +9,7 @@ import {
   Result,
   Stream,
 } from "effect";
-import { Cookies } from "effect/unstable/http";
+import { Cookies } from "effect/http";
 import type { Scope } from "effect";
 import { NodeServices } from "@effect/platform-node";
 import { createConnection } from "node:net";
@@ -680,16 +680,31 @@ describeRealIntegration("real Bridge session requests", () => {
             `${server.url}/set-cookie`,
           );
           expect(yield* setResponse.text).toBe("set-cookie");
-          expect(setResponse.cookies.cookies["jar"]?.value).toBe("one");
+          expect(
+            setResponse.cookies.cookies.find((cookie) => cookie.name === "jar")
+              ?.value,
+          ).toBe("one");
 
           const jar = yield* session.cookies(`${server.url}/cookie`);
-          expect(jar.cookies["jar"]?.value).toBe("one");
-          expect(jar.cookies["jar"]?.options?.path).toBe("/");
-          expect(jar.cookies["jar"]?.options?.httpOnly).toBe(true);
-          expect(jar.cookies["jar"]?.options?.sameSite).toBe("strict");
-          expect(jar.cookies["jar"]?.options?.expires?.getUTCFullYear()).toBe(
-            2030,
-          );
+          expect(
+            jar.cookies.find((cookie) => cookie.name === "jar")?.value,
+          ).toBe("one");
+          expect(
+            jar.cookies.find((cookie) => cookie.name === "jar")?.options?.path,
+          ).toBe("/");
+          expect(
+            jar.cookies.find((cookie) => cookie.name === "jar")?.options
+              ?.httpOnly,
+          ).toBe(true);
+          expect(
+            jar.cookies.find((cookie) => cookie.name === "jar")?.options
+              ?.sameSite,
+          ).toBe("strict");
+          expect(
+            jar.cookies
+              .find((cookie) => cookie.name === "jar")
+              ?.options?.expires?.getUTCFullYear(),
+          ).toBe(2030);
 
           const sent = yield* session.request(`${server.url}/cookie`);
           expect(yield* sent.text).toContain("jar=one");
@@ -699,7 +714,9 @@ describeRealIntegration("real Bridge session requests", () => {
           );
           expect(yield* maxAgeResponse.text).toBe("max-age-cookie");
           const maxAgeCookies = yield* session.cookies(`${server.url}/cookie`);
-          const maxAge = maxAgeCookies.cookies["max-age"];
+          const maxAge = maxAgeCookies.cookies.find(
+            (cookie) => cookie.name === "max-age",
+          );
           expect(maxAge?.options?.expires).toBeDefined();
           expect(maxAge?.options?.expires?.getTime()).toBeGreaterThan(
             Date.now() + 50_000,
@@ -718,9 +735,9 @@ describeRealIntegration("real Bridge session requests", () => {
           });
           yield* maxAgeFresh.importCookies(maxAgeExportJson);
           expect(
-            (yield* maxAgeFresh.cookies(`${server.url}/cookie`)).cookies[
-              "max-age"
-            ]?.options?.expires?.getTime(),
+            (yield* maxAgeFresh.cookies(`${server.url}/cookie`)).cookies
+              .find((cookie) => cookie.name === "max-age")
+              ?.options?.expires?.getTime(),
           ).toBeGreaterThan(Date.now() + 50_000);
 
           const expiredResponse = yield* session.request(
@@ -728,7 +745,9 @@ describeRealIntegration("real Bridge session requests", () => {
           );
           expect(yield* expiredResponse.text).toBe("expire-cookie");
           expect(
-            (yield* session.cookies(`${server.url}/cookie`)).cookies["max-age"],
+            (yield* session.cookies(`${server.url}/cookie`)).cookies.find(
+              (cookie) => cookie.name === "max-age",
+            ),
           ).toBeUndefined();
 
           const redirect = yield* session.request(
@@ -795,7 +814,9 @@ describeRealIntegration("real Bridge session requests", () => {
           });
           yield* strict.request(`${server.url}/empty-cookie`);
           const strictCookies = yield* strict.cookies(`${server.url}/cookie`);
-          expect(strictCookies.cookies["empty"]).toBeUndefined();
+          expect(
+            strictCookies.cookies.find((cookie) => cookie.name === "empty"),
+          ).toBeUndefined();
         }),
       ).pipe(Effect.ensuring(Effect.promise(server.close)));
     }),

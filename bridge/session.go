@@ -1677,6 +1677,7 @@ func buildCustomProfile(profile protocol.CustomProfileMeta) (profiles.ClientProf
 		profile.ECHCandidatePayloads,
 		profile.CertCompressionAlgos,
 		profile.RecordSizeLimit,
+		"", // trust anchors are outside the Bridge protocol
 	)
 	if err != nil {
 		return profiles.ClientProfile{}, err

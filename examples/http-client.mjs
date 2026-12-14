@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect";
-import * as HttpClient from "effect/unstable/http/HttpClient";
+import * as HttpClient from "effect/http/HttpClient";
 import { TlsHttpClient } from "../packages/effect-tls-client/dist/index.mjs";
 import { platformLayer } from "./runtime.mjs";
 

@@ -10,7 +10,7 @@ Read `CONTEXT.md` (glossary), `docs/adr/`, `docs/design/01-decisions.md` (D1–D
 
 ## Effect
 
-Effect v4 pre-release, tracking the newest channel (`rc` dist-tag). Read `node_modules/effect/AGENTS.md`
+Effect v4 stable, tracking the `latest` dist-tag. Read `node_modules/effect/AGENTS.md`
 and verify APIs against `node_modules/effect/src`. Services via `Context.Service`, `Layer.effect`,
 `Effect.acquireRelease`, `Schema.TaggedError`, `Schema` at every boundary (frames, config).
 

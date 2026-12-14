@@ -4,15 +4,18 @@ import {
   Duration,
   Effect,
   Layer,
+  Option,
   Schema,
   Scope,
   Stream,
 } from "effect";
-import * as Cookies from "effect/unstable/http/Cookies";
-import * as HttpBody from "effect/unstable/http/HttpBody";
-import * as HttpClient from "effect/unstable/http/HttpClient";
-import * as HttpClientResponse from "effect/unstable/http/HttpClientResponse";
-import * as HttpIncomingMessage from "effect/unstable/http/HttpIncomingMessage";
+import {
+  Cookies,
+  HttpBody,
+  HttpClient,
+  HttpClientResponse,
+  HttpIncomingMessage,
+} from "effect/http";
 import { NodeServices } from "@effect/platform-node";
 import { fileURLToPath } from "node:url";
 import type {
@@ -133,7 +136,9 @@ describe("TlsHttpClient", () => {
           );
           expect(response.headers["content-type"]).toBe("application/json");
           expect(response.headers["link"]).toBe("</one>, </two>");
-          expect(response.cookies.cookies["fixture"]?.value).toBe("1");
+          expect(Cookies.getValue(response.cookies, "fixture")).toEqual(
+            Option.some("1"),
+          );
           expect(yield* response.text).toBe('{"ok":true}');
           expect(yield* response.text).toBe('{"ok":true}');
           expect(yield* response.arrayBuffer).toEqual(body.buffer);
@@ -142,6 +147,10 @@ describe("TlsHttpClient", () => {
               Schema.Struct({ ok: Schema.Boolean }),
             )(response),
           ).toEqual({ ok: true });
+          const json = yield* response.json;
+          expect(yield* response.json).toBe(json);
+          const upgrade = yield* Effect.flip(response.upgrade);
+          expect(upgrade.reason._tag).toBe("StatusCodeError");
         }),
       );
     },
@@ -235,6 +244,38 @@ describe("TlsHttpClient", () => {
         expect(releases).toBe(0);
         expect(yield* response.text).toBe("body");
         expect(releases).toBe(1);
+      }),
+    );
+  });
+
+  it.effect("releases an unread response when the caller scope closes", () => {
+    let releases = 0;
+    const session: TlsSession = {
+      ...makeSession([]),
+      request: (url) =>
+        Effect.gen(function* () {
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+              releases += 1;
+            }),
+          );
+          return responseFor(
+            typeof url === "string" ? url : url.url,
+            new Uint8Array(),
+          );
+        }),
+    };
+
+    return runWithSession(
+      session,
+      Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient;
+        yield* Effect.scoped(client.get("https://fixture.test/unread"));
+        expect(releases).toBe(1);
+        yield* Effect.scoped(
+          HttpClient.withScope(client).get("https://fixture.test/unread"),
+        );
+        expect(releases).toBe(2);
       }),
     );
   });

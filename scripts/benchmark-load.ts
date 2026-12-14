@@ -188,8 +188,8 @@ const [effectModule, platformModule, clientModule, httpModule, socketModule] =
     importPackage("effect"),
     importPackage("@effect/platform-node"),
     import(pathToFileURL(packagePath).href),
-    importPackage("effect/unstable/http"),
-    importPackage("effect/unstable/socket/Socket"),
+    importPackage("effect/http"),
+    importPackage("effect/socket/Socket"),
   ]);
 
 const { ConfigProvider, Duration, Effect, Layer } =
@@ -198,9 +198,8 @@ const { NodeServices } =
   platformModule as typeof import("@effect/platform-node");
 const { TlsClient } =
   clientModule as typeof import("../packages/effect-tls-client/src/index.js");
-const { Cookies } = httpModule as typeof import("effect/unstable/http");
-const { CloseEvent } =
-  socketModule as typeof import("effect/unstable/socket/Socket");
+const { Cookies } = httpModule as typeof import("effect/http");
+const { CloseEvent } = socketModule as typeof import("effect/socket/Socket");
 
 const stopController = new AbortController();
 let interrupted = false;

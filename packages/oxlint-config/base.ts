@@ -1,4 +1,4 @@
-import effect from "@mpsuesser/oxlint-plugin-effect";
+import effect from "@enfect/oxlint";
 import { defineConfig } from "oxlint";
 
 const effectRules: Record<string, "warn"> = Object.fromEntries(

@@ -5,21 +5,23 @@ import {
   Inspectable,
   Layer,
   Option,
+  Pipeable,
   Schema,
+  Scope,
   Stream,
 } from "effect";
-import type { Pipeable } from "effect/Pipeable";
-import { pipeArguments } from "effect/Pipeable";
-import * as Scope from "effect/Scope";
-import * as Cookies from "effect/unstable/http/Cookies";
-import * as Headers from "effect/unstable/http/Headers";
-import * as HttpBody from "effect/unstable/http/HttpBody";
-import * as HttpClient from "effect/unstable/http/HttpClient";
-import * as HttpClientError from "effect/unstable/http/HttpClientError";
-import type { HttpClientRequest } from "effect/unstable/http/HttpClientRequest";
-import * as HttpClientResponse from "effect/unstable/http/HttpClientResponse";
-import * as HttpIncomingMessage from "effect/unstable/http/HttpIncomingMessage";
-import * as UrlParams from "effect/unstable/http/UrlParams";
+import {
+  Cookies,
+  Headers,
+  HttpBody,
+  HttpClient,
+  HttpClientError,
+  HttpClientResponse,
+  HttpIncomingMessage,
+  UrlParams,
+} from "effect/http";
+import type { HttpClientRequest } from "effect/http/HttpClientRequest";
+import type { Socket } from "effect/socket/Socket";
 import {
   TlsClient,
   type Pair,
@@ -176,7 +178,7 @@ const bodyFromHttpBody = (
 > => {
   switch (body._tag) {
     case "Empty":
-      return Effect.as(Effect.void, undefined);
+      return Effect.undefined;
     case "Uint8Array":
       return Effect.succeed(body.body);
     case "Raw":
@@ -185,8 +187,6 @@ const bodyFromHttpBody = (
       return Effect.succeed(body.formData);
     case "Stream":
       return Effect.succeed(body.stream);
-    default:
-      return Effect.die(new Error("unsupported HttpBody variant"));
   }
 };
 
@@ -229,67 +229,48 @@ const concatenate = (chunks: ReadonlyArray<Uint8Array>): Uint8Array => {
 
 class TlsHttpResponse
   extends Inspectable.Class
-  implements HttpClientResponse.HttpClientResponse, Pipeable
+  implements HttpClientResponse.HttpClientResponse, Pipeable.Pipeable
 {
-  readonly [HttpIncomingMessage.TypeId]: typeof HttpIncomingMessage.TypeId;
-  readonly [HttpClientResponse.TypeId]: typeof HttpClientResponse.TypeId;
-  readonly request: HttpClientRequest;
+  readonly [HttpIncomingMessage.TypeId] = HttpIncomingMessage.TypeId;
+  readonly [HttpClientResponse.TypeId] = HttpClientResponse.TypeId;
   readonly url: string;
-  private readonly source: TlsResponse;
-  private readonly signal: AbortSignal;
+  readonly headers: Headers.Headers;
+  readonly cookies: Cookies.Cookies;
+  readonly remoteAddress = Option.none<string>();
   private readonly closeScope: Effect.Effect<void>;
-  private readonly responseHeaders: Headers.Headers;
-  private readonly responseCookies: Cookies.Cookies;
-  private arrayBufferBody:
-    | Effect.Effect<ArrayBuffer, HttpClientError.HttpClientError>
-    | undefined;
-  private textBody:
-    | Effect.Effect<string, HttpClientError.HttpClientError>
-    | undefined;
-  private jsonBody:
-    | Effect.Effect<Schema.Json, HttpClientError.HttpClientError>
-    | undefined;
-  private formDataBody:
-    | Effect.Effect<globalThis.FormData, HttpClientError.HttpClientError>
-    | undefined;
-  private urlParamsBodyValue:
-    | Effect.Effect<UrlParams.UrlParams, HttpClientError.HttpClientError>
-    | undefined;
+  private arrayBufferBody?: Effect.Effect<
+    ArrayBuffer,
+    HttpClientError.HttpClientError
+  >;
+  private textBody?: Effect.Effect<string, HttpClientError.HttpClientError>;
+  private jsonBody?: Effect.Effect<
+    Schema.Json,
+    HttpClientError.HttpClientError
+  >;
+  private urlParamsBodyValue?: Effect.Effect<
+    UrlParams.UrlParams,
+    HttpClientError.HttpClientError
+  >;
+  private formDataBody?: Effect.Effect<
+    globalThis.FormData,
+    HttpClientError.HttpClientError
+  >;
 
   constructor(
-    request: HttpClientRequest,
-    source: TlsResponse,
-    signal: AbortSignal,
-    requestScope: Scope.Scope,
+    readonly request: HttpClientRequest,
+    private readonly source: TlsResponse,
+    private readonly signal: AbortSignal,
+    scope: Scope.Closeable,
   ) {
     super();
-    this[HttpIncomingMessage.TypeId] = HttpIncomingMessage.TypeId;
-    this[HttpClientResponse.TypeId] = HttpClientResponse.TypeId;
-    this.request = request;
-    this.source = source;
-    this.signal = signal;
-    this.closeScope = Scope.close(requestScope, Exit.void).pipe(Effect.ignore);
+    this.closeScope = Scope.close(scope, Exit.void);
     this.url = source.url.split("#")[0] ?? source.url;
-    this.responseHeaders = Headers.fromInput(
-      combineHeaderPairs(source.headers),
-    );
-    this.responseCookies = source.cookies;
+    this.headers = Headers.fromInput(combineHeaderPairs(source.headers));
+    this.cookies = source.cookies;
   }
 
   get status(): number {
     return this.source.status;
-  }
-
-  get headers(): Headers.Headers {
-    return this.responseHeaders;
-  }
-
-  get cookies(): Cookies.Cookies {
-    return this.responseCookies;
-  }
-
-  get remoteAddress(): Option.Option<string> {
-    return Option.none();
   }
 
   private decodeError(cause: unknown): HttpClientError.HttpClientError {
@@ -302,32 +283,32 @@ class TlsHttpResponse
     });
   }
 
-  private emptyBodyError(): HttpClientError.HttpClientError {
-    return new HttpClientError.HttpClientError({
-      reason: new HttpClientError.EmptyBodyError({
-        request: this.request,
-        response: this,
-        description: "can not read an empty response body",
-      }),
-    });
-  }
-
-  get stream(): Stream.Stream<Uint8Array, HttpClientError.HttpClientError> {
-    if (
+  private get hasNoBody(): boolean {
+    return (
       this.request.method === "HEAD" ||
       this.status === 204 ||
       this.status === 205 ||
       this.status === 304
-    ) {
-      return Stream.fail(this.emptyBodyError()).pipe(
-        Stream.ensuring(this.source.close),
-        Stream.ensuring(this.closeScope),
-      );
-    }
-    return this.source.stream.pipe(
-      Stream.filter((chunk) => chunk.byteLength > 0),
-      Stream.mapError((cause) => this.decodeError(cause)),
-      Stream.interruptWhen(awaitAbort(this.signal)),
+    );
+  }
+
+  get stream(): Stream.Stream<Uint8Array, HttpClientError.HttpClientError> {
+    const body = this.hasNoBody
+      ? Stream.fail(
+          new HttpClientError.HttpClientError({
+            reason: new HttpClientError.EmptyBodyError({
+              request: this.request,
+              response: this,
+              description: "can not read an empty response body",
+            }),
+          }),
+        )
+      : this.source.stream.pipe(
+          Stream.filter((chunk) => chunk.byteLength > 0),
+          Stream.mapError((cause) => this.decodeError(cause)),
+          Stream.interruptWhen(awaitAbort(this.signal)),
+        );
+    return body.pipe(
       Stream.ensuring(this.source.close),
       Stream.ensuring(this.closeScope),
     );
@@ -337,95 +318,82 @@ class TlsHttpResponse
     ArrayBuffer,
     HttpClientError.HttpClientError
   > {
-    const cached = this.arrayBufferBody;
-    if (cached !== undefined) return cached;
-    const body = Effect.cached(
-      Effect.catchIf(
-        Effect.map(Stream.runCollect(this.stream), (chunks) => {
-          const bytes = concatenate(Array.from(chunks));
-          const result = new ArrayBuffer(bytes.byteLength);
-          new Uint8Array(result).set(bytes);
-          return result;
-        }),
-        (error): error is HttpClientError.HttpClientError =>
-          HttpClientError.isHttpClientError(error) &&
-          error.reason._tag === "EmptyBodyError",
-        () => Effect.succeed(new ArrayBuffer(0)),
-      ),
-    ).pipe(Effect.runSync);
-    this.arrayBufferBody = body;
-    return body;
+    return (this.arrayBufferBody ??= (
+      this.hasNoBody
+        ? Effect.as(
+            Effect.andThen(this.source.close, this.closeScope),
+            new ArrayBuffer(0),
+          )
+        : Effect.map(Stream.runCollect(this.stream), (chunks) => {
+            const bytes = concatenate(chunks);
+            const result = new ArrayBuffer(bytes.byteLength);
+            new Uint8Array(result).set(bytes);
+            return result;
+          })
+    ).pipe(Effect.cached, Effect.runSync));
   }
 
   get text(): Effect.Effect<string, HttpClientError.HttpClientError> {
-    const cached = this.textBody;
-    if (cached !== undefined) return cached;
-    const body = Effect.cached(
-      Effect.map(this.arrayBuffer, (value) => new TextDecoder().decode(value)),
-    ).pipe(Effect.runSync);
-    this.textBody = body;
-    return body;
+    return (this.textBody ??= Effect.map(this.arrayBuffer, (value) =>
+      new TextDecoder().decode(value),
+    ).pipe(Effect.cached, Effect.runSync));
   }
 
   get json(): Effect.Effect<Schema.Json, HttpClientError.HttpClientError> {
-    const cached = this.jsonBody;
-    if (cached !== undefined) return cached;
-    const body = Effect.cached(
-      Effect.flatMap(this.text, (text) =>
-        text === ""
-          ? Effect.succeed(null)
-          : Schema.decodeEffect(Schema.fromJsonString(Schema.Json))(text).pipe(
-              Effect.mapError((cause) => this.decodeError(cause)),
-            ),
-      ),
-    ).pipe(Effect.runSync);
-    this.jsonBody = body;
-    return body;
+    return (this.jsonBody ??= Effect.flatMap(this.text, (text) =>
+      text === ""
+        ? Effect.succeed(null)
+        : Schema.decodeEffect(Schema.fromJsonString(Schema.Json))(text).pipe(
+            Effect.mapError((cause) => this.decodeError(cause)),
+          ),
+    ).pipe(Effect.cached, Effect.runSync));
   }
 
   get urlParamsBody(): Effect.Effect<
     UrlParams.UrlParams,
     HttpClientError.HttpClientError
   > {
-    const cached = this.urlParamsBodyValue;
-    if (cached !== undefined) return cached;
-    const body = Effect.cached(
-      Effect.flatMap(this.text, (text) =>
-        Effect.try({
-          try: () => UrlParams.fromInput(new URLSearchParams(text)),
-          catch: (cause) => this.decodeError(cause),
-        }),
-      ),
-    ).pipe(Effect.runSync);
-    this.urlParamsBodyValue = body;
-    return body;
+    return (this.urlParamsBodyValue ??= Effect.flatMap(this.text, (text) =>
+      Effect.try({
+        try: () => UrlParams.fromInput(new URLSearchParams(text)),
+        catch: (cause) => this.decodeError(cause),
+      }),
+    ).pipe(Effect.cached, Effect.runSync));
   }
 
   get formData(): Effect.Effect<
     globalThis.FormData,
     HttpClientError.HttpClientError
   > {
-    const cached = this.formDataBody;
-    if (cached !== undefined) return cached;
-    const body = Effect.cached(
-      Effect.flatMap(this.arrayBuffer, (value) =>
-        Effect.tryPromise({
-          try: () =>
-            new globalThis.Response(value, {
-              headers: Object.entries(this.responseHeaders),
-            })
-              .formData()
-              .then((decoded) => {
-                const result = new globalThis.FormData();
-                decoded.forEach((entry, name) => result.append(name, entry));
-                return result;
-              }),
-          catch: (cause) => this.decodeError(cause),
+    return (this.formDataBody ??= Effect.flatMap(this.arrayBuffer, (value) =>
+      Effect.tryPromise({
+        try: () =>
+          new globalThis.Response(value, {
+            headers: Object.entries(this.headers),
+          })
+            .formData()
+            // undici's FormData type differs from the DOM global one.
+            .then((decoded) => {
+              const result = new globalThis.FormData();
+              decoded.forEach((entry, name) => result.append(name, entry));
+              return result;
+            }),
+        catch: (cause) => this.decodeError(cause),
+      }),
+    ).pipe(Effect.cached, Effect.runSync));
+  }
+
+  get upgrade(): Effect.Effect<Socket, HttpClientError.HttpClientError> {
+    return Effect.fail(
+      new HttpClientError.HttpClientError({
+        reason: new HttpClientError.StatusCodeError({
+          request: this.request,
+          response: this,
+          description:
+            "tls-client cannot hand over the connection of an HTTP upgrade",
         }),
-      ),
-    ).pipe(Effect.runSync);
-    this.formDataBody = body;
-    return body;
+      }),
+    );
   }
 
   toJSON(): object {
@@ -437,7 +405,7 @@ class TlsHttpResponse
   }
 
   pipe() {
-    return pipeArguments(this, arguments);
+    return Pipeable.pipeArguments(this, arguments);
   }
 }
 
@@ -452,12 +420,10 @@ const makeClient = (session: TlsSession, profile: string | undefined) =>
         pairsFromHeaders(request.headers),
         request.body,
       );
-      const headerOrder =
-        configured.headerOrder ?? headers.map(([name]) => name);
       const options: TlsRequestOptions = {
         method: request.method,
         headers,
-        headerOrder,
+        headerOrder: configured.headerOrder ?? headers.map(([name]) => name),
         followRedirects: false,
         ...(configured.timeoutMs === undefined
           ? {}
@@ -467,43 +433,34 @@ const makeClient = (session: TlsSession, profile: string | undefined) =>
           : { hostOverride: configured.hostOverride }),
         ...(body === undefined ? {} : { body }),
       };
-      const scope = Option.getOrUndefined(
-        Context.getOption(fiber.context, Scope.Scope),
-      );
-      if (scope === undefined) {
+      const parent = Context.getOption(fiber.context, Scope.Scope);
+      if (Option.isNone(parent)) {
         return yield* transportError(
           request,
           new Error("TlsHttpClient requests require an active Scope"),
         );
       }
-      const requestScope = yield* Scope.fork(scope);
-      const closeRequestScope = Scope.close(requestScope, Exit.void).pipe(
-        Effect.ignore,
-      );
-      const context = yield* Effect.context<never>();
+      // Closed when the body ends, the signal aborts, or the caller's scope closes.
+      const scope = yield* Scope.fork(parent.value);
+      const closeScope = Scope.close(scope, Exit.void);
       const response = yield* abortable(
-        Effect.provideService(
-          session.request(url.href, options),
-          Scope.Scope,
-          requestScope,
-        ),
+        Scope.provide(session.request(url.href, options), scope),
         signal,
       ).pipe(
-        Effect.onExit((exit) =>
-          Exit.isFailure(exit) ? closeRequestScope : Effect.void,
-        ),
+        Effect.onError(() => closeScope),
         Effect.mapError((cause) =>
           Schema.is(TlsRequestError)(cause) && cause.kind === "Body"
             ? encodeError(request, cause)
             : transportError(request, cause),
         ),
       );
+      const context = yield* Effect.context<never>();
       const onAbort = () => {
-        Effect.runForkWith(context)(closeRequestScope);
+        Effect.runForkWith(context)(closeScope);
       };
       signal.addEventListener("abort", onAbort, { once: true });
       yield* Scope.addFinalizer(
-        requestScope,
+        scope,
         Effect.sync(() => signal.removeEventListener("abort", onAbort)),
       );
       if (signal.aborted) onAbort();
@@ -516,21 +473,15 @@ const makeClient = (session: TlsSession, profile: string | undefined) =>
         request,
         response,
         signal,
-        requestScope,
+        scope,
       );
-      switch (configured.responseMode) {
-        case "bytes":
-        case "text":
-        case "json":
-        case "formData":
-        case "urlParamsBody":
-          // Buffer non-stream modes without eagerly decoding a response. This
-          // keeps status/redirect handling independent from body decoding.
-          yield* httpResponse.arrayBuffer;
-          break;
-        case "stream":
-        case undefined:
-          break;
+      if (
+        configured.responseMode !== undefined &&
+        configured.responseMode !== "stream"
+      ) {
+        // Buffer without decoding, so status/redirect handling stays
+        // independent from body decoding.
+        yield* httpResponse.arrayBuffer;
       }
       return httpResponse;
     }),

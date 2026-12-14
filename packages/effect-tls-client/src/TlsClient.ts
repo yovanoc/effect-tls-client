@@ -1,5 +1,5 @@
-import { Cookies } from "effect/unstable/http";
-import * as Socket from "effect/unstable/socket/Socket";
+import { Cookies } from "effect/http";
+import * as Socket from "effect/socket/Socket";
 import {
   Context,
   Effect,

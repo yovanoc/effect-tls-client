@@ -11,7 +11,7 @@ import {
   Semaphore,
   Stream,
 } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { resolveBridgeBinary } from "./BridgeBinary.js";
 import {
   BridgeExited,
@@ -773,10 +773,11 @@ const makeBridge = Effect.gen(function* () {
     yield* handle.kill({ killSignal: "SIGKILL" }).pipe(Effect.ignore);
   }).pipe(Effect.ignore);
 
-  yield* Effect.addFinalizer(() => release);
   yield* stdoutLoop.pipe(Effect.forkScoped);
   yield* stderrLoop.pipe(Effect.forkScoped);
   yield* observeExit.pipe(Effect.forkScoped);
+  // Registered after the readers so it runs before they are interrupted and can observe the shutdown ack.
+  yield* Effect.addFinalizer(() => release);
 
   const helloDeferred = Deferred.makeUnsafe<Frame, BridgeError>();
   pending.set(0, {
