@@ -71,7 +71,10 @@ describe("TlsClient sessions", () => {
           ["Content-Type", "application/json"],
           ["Set-Cookie", "fixture=1; Path=/"],
         ]);
-        expect(response.cookies.cookies["fixture"]?.value).toBe("1");
+        expect(
+          response.cookies.cookies.find((cookie) => cookie.name === "fixture")
+            ?.value,
+        ).toBe("1");
 
         const bytes = yield* response.bytes;
         const text = yield* response.text;

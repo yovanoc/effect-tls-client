@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import * as Cookies from "effect/unstable/http/Cookies";
+import * as Cookies from "effect/http/Cookies";
 import type { TlsResponse, TlsSession } from "../src/TlsClient.js";
 import {
   BrowserChallenge,

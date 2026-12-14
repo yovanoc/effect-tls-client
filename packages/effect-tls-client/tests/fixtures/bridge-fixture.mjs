@@ -6,6 +6,8 @@ import packageJson from "../../package.json" with { type: "json" };
 const mismatch = process.argv.includes("--mismatch");
 const exitOnPing = process.argv.includes("--exit");
 const delayedStderr = process.argv.includes("--delayed-stderr");
+const ackShutdownWithoutExit =
+  process.env["BRIDGE_FIXTURE_MODE"] === "shutdown-ack-without-exit";
 const sessions = new Set();
 const sessionBandwidth = new Map();
 let processBandwidth = { read: 0, written: 0 };
@@ -172,7 +174,7 @@ process.stdin.on("data", (chunk) => {
       }
     } else if (kind === 0x02) {
       writeFrame(0x81, 0, {});
-      process.exit(0);
+      if (!ackShutdownWithoutExit) process.exit(0);
     }
   }
 });

@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect";
-import * as Socket from "effect/unstable/socket/Socket";
+import * as Socket from "effect/socket/Socket";
 import { TlsClient } from "../packages/effect-tls-client/dist/index.mjs";
 import { platformLayer } from "./runtime.mjs";
 

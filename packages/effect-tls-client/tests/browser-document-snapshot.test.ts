@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { expect, it } from "@effect/vitest";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, Layer, Schema } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 import { makeBrowserScriptRunnerSource } from "../src/browser/BrowserScriptRunner.js";
 import {
   BrowserMock,

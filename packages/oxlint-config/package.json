@@ -15,10 +15,10 @@
     "format": "oxfmt --check"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.45.0",
-    "@mpsuesser/oxlint-plugin-effect": "0.5.0",
-    "oxfmt": "0.68.0",
-    "oxlint": "1.82.0",
-    "oxlint-tsgolint": "7.0.2001"
+    "@effect/tsgo": "0.78.0",
+    "@enfect/oxlint": "0.11.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009"
   }
 }

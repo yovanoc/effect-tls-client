@@ -19,7 +19,7 @@ import {
   Schema,
   type Scope,
 } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 import * as Browser from "../src/browser/index.js";
 import { awsWafChallengeHandler } from "../src/challenges/AwsWaf.js";
 import { TlsClient } from "../src/index.js";

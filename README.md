@@ -74,7 +74,7 @@ using the same fingerprinted session underneath:
 
 ```ts
 import { Effect, Layer } from "effect";
-import * as HttpClient from "effect/unstable/http/HttpClient";
+import * as HttpClient from "effect/http/HttpClient";
 import { NodeServices } from "@effect/platform-node";
 import { TlsHttpClient } from "effect-tls-client";
 
@@ -202,7 +202,7 @@ flow control:
 
 ```ts
 import { Effect } from "effect";
-import * as Socket from "effect/unstable/socket/Socket";
+import * as Socket from "effect/socket/Socket";
 
 const program = Effect.scoped(
   Effect.gen(function* () {

@@ -55,22 +55,22 @@
   "devDependencies": {
     "@effect-tls-client/oxfmt-config": "workspace:*",
     "@effect-tls-client/oxlint-config": "workspace:*",
-    "@effect/platform-bun": "4.0.0-rc.116",
-    "@effect/platform-node": "4.0.0-rc.116",
-    "@effect/tsgo": "0.45.0",
-    "@effect/vitest": "4.0.0-rc.116",
-    "@mpsuesser/oxlint-plugin-effect": "0.5.0",
-    "@types/bun": "1.4.2",
-    "effect": "4.0.0-rc.116",
-    "oxfmt": "0.68.0",
-    "oxlint": "1.82.0",
-    "oxlint-tsgolint": "7.0.2001",
-    "tsdown": "0.23.0",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@effect/tsgo": "0.78.0",
+    "@effect/vitest": "4.2.1",
+    "@enfect/oxlint": "0.11.0",
+    "@types/bun": "1.4.5",
+    "effect": "4.2.1",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "tsdown": "0.23.10",
     "typescript": "7.0.2",
-    "vitest": "5.0.1"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
-    "effect": ">=4.0.0-rc.116 || >=4.0.0"
+    "effect": "^4.2.1"
   },
   "optionalDependencies": {
     "@effect-tls-client/bridge-darwin-arm64": "0.1.0",

@@ -215,7 +215,7 @@ correct:
 
 ```ts
 import { Effect } from "effect";
-import { Cookies } from "effect/unstable/http";
+import { Cookies } from "effect/http";
 
 const program = Effect.gen(function* () {
   yield* browser.transport.setCookies(

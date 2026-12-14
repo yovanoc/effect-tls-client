@@ -61,6 +61,21 @@ const withBridgeAt = <A, E>(
     ),
   );
 
+const withFixtureMode = <A, E, R>(
+  mode: string,
+  effect: Effect.Effect<A, E, R>,
+) =>
+  Effect.acquireUseRelease(
+    Effect.sync(() => {
+      process.env["BRIDGE_FIXTURE_MODE"] = mode;
+    }),
+    () => effect,
+    () =>
+      Effect.sync(() => {
+        delete process.env["BRIDGE_FIXTURE_MODE"];
+      }),
+  );
+
 const withClient = <A, E>(effect: Effect.Effect<A, E, TlsClient>) =>
   withClientAt(fixturePath, effect);
 
@@ -178,6 +193,13 @@ describe("Bridge lifecycle", () => {
           }
         }),
       ),
+    ),
+  );
+
+  it.live("releases on the shutdown ack without waiting for exit", () =>
+    withFixtureMode(
+      "shutdown-ack-without-exit",
+      withBridge(Bridge).pipe(Effect.timeout(Duration.millis(1000))),
     ),
   );
 

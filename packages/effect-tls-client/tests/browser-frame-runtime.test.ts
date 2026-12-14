@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
-import * as Cookies from "effect/unstable/http/Cookies";
+import * as Cookies from "effect/http/Cookies";
 import type { TlsResponse, TlsSession } from "../src/TlsClient.js";
 import {
   BrowserMock,

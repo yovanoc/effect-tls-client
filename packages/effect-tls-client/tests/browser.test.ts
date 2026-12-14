@@ -13,8 +13,8 @@ import {
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import { NodeServices } from "@effect/platform-node";
-import { ChildProcessSpawner } from "effect/unstable/process";
-import * as Cookies from "effect/unstable/http/Cookies";
+import { ChildProcessSpawner } from "effect/process";
+import * as Cookies from "effect/http/Cookies";
 import type { TlsResponse, TlsSession } from "../src/TlsClient.js";
 import {
   BrowserMock,
